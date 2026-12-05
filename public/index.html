@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0b1521">
+  <title>IoT Control Center</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <header class="topbar">
+    <button class="menu-btn" id="menuBtn" aria-label="Buka menu">☰</button>
+    <div class="brand-mark">◉</div>
+    <div class="brand">IoT <span class="muted">Control Center</span></div>
+    <div class="top-spacer"></div>
+    <span class="live-pill"><i id="mqttDot"></i><span id="mqttLabel">Menghubungkan</span></span>
+    <button class="avatar" title="Profil">NN</button>
+  </header>
+
+  <div class="layout">
+    <aside class="sidebar" id="sidebar">
+      <div class="side-heading">UTAMA</div>
+      <a class="nav active" href="#"><span>⬡</span> Semua perangkat</a>
+      <a class="nav" href="#activity"><span>⌁</span> Aktivitas</a>
+      <div class="side-heading section-gap">PERANGKAT SAYA</div>
+      <a class="nav" href="#relay"><span class="small-dot"></span> Relay</a>
+      <div class="side-heading section-gap">PREFERENSI</div>
+      <a class="nav" href="#settings"><span>⚙</span> Pengaturan</a>
+      <div class="sidebar-bottom">IoT Dashboard · Starter v1.0</div>
+    </aside>
+
+    <main class="content">
+      <div class="page-title">
+        <div>
+          <div class="eyebrow">MONITORING & KONTROL</div>
+          <h1>Perangkat Saya</h1>
+        </div>
+        <button class="primary-btn" id="refreshBtn">↻ <span>Segarkan</span></button>
+      </div>
+
+      <section class="stats">
+        <article class="stat-card"><div class="stat-number" id="totalCount">0</div><div class="stat-label">Total perangkat</div></article>
+        <article class="stat-card"><div class="stat-number green" id="onlineCount">0</div><div class="stat-label">Online</div></article>
+        <article class="stat-card"><div class="stat-number" id="offlineCount">0</div><div class="stat-label">Offline</div></article>
+      </section>
+
+      <section class="section-head" id="relay">
+        <div><h2>Daftar perangkat</h2><p>Pantau status dan kendalikan relay ESP32.</p></div>
+        <span class="tiny-label">UPDATE REALTIME</span>
+      </section>
+      <div id="deviceList" class="device-list">
+        <div class="empty">Memuat perangkat...</div>
+      </div>
+
+      <section class="info-panel" id="activity">
+        <h2>Informasi koneksi</h2>
+        <p>Dashboard menerima status perangkat melalui MQTT. Perangkat dianggap offline jika tidak mengirim telemetri selama 30 detik.</p>
+        <div class="connection-row"><span>Broker MQTT</span><strong id="brokerState">Memeriksa...</strong></div>
+        <div class="connection-row"><span>Transport realtime browser</span><strong id="socketState">Menghubungkan...</strong></div>
+      </section>
+      <footer>IoT Control Center <span>•</span> ESP32 MQTT Starter</footer>
+    </main>
+  </div>
+  <div class="scrim" id="scrim"></div>
+  <script src="/socket.io/socket.io.js"></script>
+  <script src="/app.js"></script>
+</body>
+        </html>
