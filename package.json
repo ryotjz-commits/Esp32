@@ -1,13 +1,21 @@
+
 {
   "name": "esp32-iot-dashboard",
-  "version": "1.0.0",
+  "version": "2.0.0",
   "private": true,
-  "description": "Starter realtime IoT dashboard for ESP32 relay over MQTT",
+  "description": "Cloud IoT dashboard for ESP32 using HTTP REST API",
   "main": "server.js",
-  "scripts": { "start": "node server.js", "dev": "node --watch server.js" },
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=20"
+  },
   "dependencies": {
+    "@supabase/supabase-js": "^2.57.0",
+    "cors": "^2.8.5",
     "express": "^4.21.2",
-    "mqtt": "^5.10.3",
-    "socket.io": "^4.8.1"
+    "express-rate-limit": "^8.0.1",
+    "helmet": "^8.1.0"
   }
 }
