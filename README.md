@@ -1,32 +1,66 @@
-# NOVIA HOME — Dashboard Online R3
+# ESP32 IoT Dashboard — Starter
 
-Dashboard online mobile-first dengan monitoring ESP32 jarak jauh melalui Blynk Cloud. Paket mempertahankan optimasi dan pembersihan dari R2.
+Dashboard web realtime untuk memantau dan mengontrol satu atau lebih ESP32 relay melalui MQTT.
 
-## Deploy dashboard
-1. Upload isi folder `NOVIA-HOME-V4-DASHBOARD-main` ke root repository GitHub Pages.
-2. Pastikan alamat Pages tetap `https://ryotjz-commits.github.io`.
-3. Buka ulang dashboard / hard refresh. Service worker memakai cache R3.
+## Arsitektur
 
-## Update Cloudflare Worker (WAJIB untuk status ESP32)
-File `cloudflare-worker/worker-status-route-reference.js` adalah referensi route status tambahan, BUKAN Worker produksi lengkap. Worker produksi yang saat ini berjalan juga melayani `/api/control`; jangan menggantinya dengan file referensi ini karena kontrol relay akan hilang.
+ESP32 ⇄ MQTT broker (Mosquitto) ⇄ Node.js + Socket.IO ⇄ Browser
 
-Gabungkan logika endpoint `GET /api/status` dari file referensi ke Worker produksi yang sudah ada. Pastikan CORS mengizinkan origin GitHub Pages dan method GET/OPTIONS. Worker memerlukan:
-- Secret `BLYNK_AUTH_TOKEN` (token device Blynk)
-- Variable `BLYNK_BASE_URL` (server regional, misalnya `https://sgp1.blynk.cloud`; gunakan region persis dari Blynk Console)
+- MQTT: komunikasi dua arah perangkat.
+- Node.js/Express: API dashboard dan penghubung MQTT.
+- Socket.IO: pembaruan tampilan realtime.
+- Status online: perangkat dianggap online jika mengirim telemetri dalam 30 detik terakhir.
 
-Route status menggunakan API resmi Blynk `isHardwareConnected` dan membaca V0–V3 secara paralel. Query token dibentuk sebagai parameter `token`, bukan nama parameter acak.
+## Persiapan
 
-## Arti status
-- `ESP32 ONLINE`: Blynk Cloud menyatakan hardware tersambung. Dapat dipantau dari HP melalui 4G/5G.
-- `ESP32 OFFLINE`: Blynk Cloud tidak mendeteksi hardware. Kemungkinan penyebab: ESP32 mati, Wi-Fi/router/internet rumah putus, atau koneksi Blynk terputus.
-- `Tidak dapat diverifikasi`: API/Internet dashboard sedang tidak dapat diakses; bukan bukti bahwa ESP32 mati.
-- Status relay saat perangkat offline adalah nilai terakhir yang berhasil dibaca. Tombol kontrol otomatis dinonaktifkan sampai ESP32 online kembali.
+Butuh:
+- Node.js 18 atau lebih baru
+- Docker Desktop / Docker Engine
+- Arduino IDE
+- Board package ESP32
+- Library Arduino `PubSubClient`
 
-Status Blynk tidak dapat membedakan secara pasti antara ESP32 kehilangan daya dan ESP32 hidup tetapi Wi-Fi/router/internet putus. Untuk diagnosis terpisah tersebut dibutuhkan telemetry tambahan dari firmware.
+## Menjalankan server
 
-## Tes wajib
-1. ESP32 online: tampil `ESP32 ONLINE`.
-2. Matikan ESP32: tampil `ESP32 OFFLINE` setelah polling berikutnya.
-3. Hidupkan kembali: status pulih otomatis.
-4. Ulangi saat HP memakai data seluler.
-5. Pastikan kontrol relay `/api/control` tetap berfungsi setelah route status digabungkan.
+Di folder proyek:
+
+```bash
+docker compose up -d
+npm install
+npm start
+```
+
+Buka `http://localhost:3000`.
+
+Untuk membuka dari HP di Wi-Fi yang sama, gunakan `http://IP-KOMPUTER:3000`. Izinkan port 3000 dan 1883 di firewall komputer bila diperlukan.
+
+## Menghubungkan ESP32
+
+1. Buka `esp32/esp32_relay_mqtt.ino` di Arduino IDE.
+2. Isi `WIFI_SSID` dan `WIFI_PASSWORD`.
+3. Isi `MQTT_HOST` dengan IP LAN komputer yang menjalankan Docker (bukan `localhost`).
+4. Pastikan ESP32 dan komputer berada pada jaringan yang sama.
+5. Pasang library `PubSubClient` dari Library Manager.
+6. Pilih board dan port ESP32, lalu upload.
+7. Buka dashboard. Perangkat `relay-01` akan muncul online setelah mengirim status.
+
+## Topik MQTT
+
+| Topik | Arah | Payload |
+|---|---|---|
+| `iot/relay-01/status` | ESP32 → server | `online` / `offline` |
+| `iot/relay-01/telemetry` | ESP32 → server | JSON relay, RSSI, versi |
+| `iot/relay-01/command` | server → ESP32 | `ON` / `OFF` |
+
+Untuk perangkat tambahan, gunakan ID unik dan format topik yang sama.
+
+## Catatan keselamatan dan produksi
+
+Konfigurasi Mosquitto ini hanya untuk uji coba LAN: anonymous access aktif dan port MQTT tidak terenkripsi. Jangan expose port 1883 ke internet. Sebelum deployment publik, aktifkan autentikasi MQTT, TLS, pembatasan ACL per perangkat, HTTPS, autentikasi dashboard, validasi kepemilikan perangkat, dan proteksi API. Contoh ini belum memiliki sistem login pengguna. Pastikan tegangan, arus, isolasi, dan jenis beban sesuai rating modul relay; pekerjaan listrik AC harus dilakukan dengan prosedur keselamatan yang tepat.
+
+## Troubleshooting singkat
+
+- MQTT terputus: pastikan container berjalan (`docker compose ps`) dan port 1883 tidak diblokir.
+- ESP32 tidak muncul: cek SSID/password, IP broker, dan Serial Monitor.
+- Tombol tidak aktif: ESP32 harus online terlebih dahulu.
+- Relay bekerja terbalik: ubah `RELAY_ACTIVE_LOW` sesuai modul relay Anda.
